@@ -43,6 +43,9 @@ struct TokenRowView: View {
             if provider == .deepseek, let hitRate = totals.cacheHitRate {
                 Text("缓存命中 \(UsageFormatting.percent(hitRate))")
             }
+            if provider == .antigravity, totals.cacheRead > 0 {
+                Text("缓存 \(UsageFormatting.compactTokens(totals.cacheRead))")
+            }
             if provider == .antigravity, totals.thinking > 0 {
                 Text("思考 \(UsageFormatting.compactTokens(totals.thinking))")
             }
