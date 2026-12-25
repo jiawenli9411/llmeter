@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <!-- LLMeter cover: four-arc icon, name, one plain line, popover illustration. No numbers. -->
+  <rect width="1280" height="640" fill="#1C1C1E"/>
+
+  <!-- Icon motif (same geometry as icon.svg, scaled) -->
+  <g transform="translate(110 220) scale(0.1953)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="#2C2C2E"/>
+    <circle cx="512" cy="512" r="300" fill="none" stroke="#3A3A3C" stroke-width="68"/>
+    <circle cx="512" cy="512" r="300" fill="none" stroke="#30D158" stroke-width="68" stroke-linecap="round" stroke-dasharray="397.9 1487.0" transform="rotate(-90 512 512)"/>
+    <circle cx="512" cy="512" r="300" fill="none" stroke="#8E8E93" stroke-width="68" stroke-linecap="round" stroke-dasharray="282.7 1602.2" stroke-dashoffset="-481.7" transform="rotate(-90 512 512)"/>
+    <circle cx="512" cy="512" r="300" fill="none" stroke="#636366" stroke-width="68" stroke-linecap="round" stroke-dasharray="225.1 1659.8" stroke-dashoffset="-848.2" transform="rotate(-90 512 512)"/>
+    <circle cx="512" cy="512" r="300" fill="none" stroke="#48484A" stroke-width="68" stroke-linecap="round" stroke-dasharray="151.8 1733.1" stroke-dashoffset="-1157.2" transform="rotate(-90 512 512)"/>
+  </g>
+
+  <text x="360" y="300" font-size="72" font-weight="700" fill="#F5F5F7">LLMeter</text>
+  <text x="362" y="356" font-size="27" fill="#AEAEB2">在 Mac 菜单栏查看 Muse、DeepSeek、</text>
+  <text x="362" y="398" font-size="27" fill="#AEAEB2">Gemini 与 Antigravity 的用量</text>
+
+  <!-- Popover illustration -->
+  <g>
+    <rect x="905" y="110" width="290" height="420" rx="24" fill="#2C2C2E"/>
+    <text x="937" y="168" font-size="24" font-weight="600" fill="#F5F5F7">AI 用量</text>
+    <rect x="937" y="206" width="226" height="10" rx="5" fill="#48484A"/>
+    <rect x="937" y="206" width="140" height="10" rx="5" fill="#30D158"/>
+    <rect x="937" y="246" width="226" height="10" rx="5" fill="#48484A"/>
+    <rect x="937" y="246" width="77" height="10" rx="5" fill="#AEAEB2"/>
+    <line x1="937" y1="306" x2="1163" y2="306" stroke="#48484A" stroke-width="1.5"/>
+    <g fill="none" stroke-width="8" stroke-linecap="round">
+      <circle cx="965" cy="392" r="22" stroke="#48484A"/>
+      <circle cx="965" cy="392" r="22" stroke="#30D158" stroke-dasharray="86 52" transform="rotate(-90 965 392)"/>
+      <circle cx="1027" cy="392" r="22" stroke="#48484A"/>
+      <circle cx="1027" cy="392" r="22" stroke="#AEAEB2" stroke-dasharray="41 97" transform="rotate(-90 1027 392)"/>
+      <circle cx="1089" cy="392" r="22" stroke="#48484A"/>
+      <circle cx="1089" cy="392" r="22" stroke="#8E8E93" stroke-dasharray="117 21" transform="rotate(-90 1089 392)"/>
+      <circle cx="1151" cy="392" r="22" stroke="#48484A"/>
+      <circle cx="1151" cy="392" r="22" stroke="#636366" stroke-dasharray="24 114" transform="rotate(-90 1151 392)"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- LLMeter app icon: one ring, four arcs (four providers), charging green + grays on graphite. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#1C1C1E"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#333336" stroke-width="68"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#30D158" stroke-width="68" stroke-linecap="round" stroke-dasharray="397.9 1487.0" stroke-dashoffset="0.0" transform="rotate(-90 512 512)"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#8E8E93" stroke-width="68" stroke-linecap="round" stroke-dasharray="282.7 1602.2" stroke-dashoffset="-481.7" transform="rotate(-90 512 512)"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#636366" stroke-width="68" stroke-linecap="round" stroke-dasharray="225.1 1659.8" stroke-dashoffset="-848.2" transform="rotate(-90 512 512)"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#48484A" stroke-width="68" stroke-linecap="round" stroke-dasharray="151.8 1733.1" stroke-dashoffset="-1157.2" transform="rotate(-90 512 512)"/>
+</svg>

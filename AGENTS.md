@@ -1,0 +1,111 @@
+# AGENTS.md
+
+Map for anyone (human or coding agent) changing this repository.
+Architecture rationale and the provider recipe live in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); read it before moving
+code between targets.
+
+## What this is
+
+LLMeter: a macOS 14+ menu-bar app (SwiftUI `MenuBarExtra`, Swift
+Package, zero third-party dependencies) showing AI usage for Muse,
+DeepSeek (through a Claude agent harness), Gemini (desktop app), and
+Google Antigravity IDE. DeepSeek and Antigravity token counts are
+measured from local records. Muse, Gemini, and Antigravity quota
+percentages are manual entries in Settings in v0.1 — neither Muse
+nor the Gemini desktop app exposes a public usage API or local token
+records, and the UI and README state this plainly. Do not present
+manual values as measured ones.
+
+## Target map
+
+- `Sources/LLMeterDomain/` — pure models, rules, formatting, and
+  protocols (`UsageRepository`, `QuotaProviding`, `BalanceProviding`,
+  `SettingsRepository`, `LaunchAtLoginProviding`). No dependencies.
+- `Sources/LLMeterData/` — the only I/O layer, as provider slices:
+  `Providers/DeepSeek/` (Claude JSONL), `Providers/CCSwitch/`
+  (CC Switch request records, SQLite; preferred DeepSeek source
+  when present, JSONL is the fallback), `Providers/Antigravity/`
+  (SQLite + protobuf), `Providers/DeepSeekBalance/` (balance API +
+  Keychain), plus `Archive/`, `Settings/`, and
+  `Usage/LocalUsageRepository.swift` composing the slices.
+- `Sources/LLMeterPresentation/` — SwiftUI views and view models
+  (`Usage/`, `Settings/`), `DesignTokens.swift` for colors.
+- `Sources/LLMeter/LLMeterApp.swift` — composition root only:
+  constructs Data implementations, injects them, declares scenes.
+- `Sources/CSQLite3/` — system-library shim, used by Data only.
+- `Tests/LLMeterDomainTests/`, `Tests/LLMeterDataTests/` — split by
+  layer; fixtures inline or in temp directories.
+
+## Dependency rules (red lines)
+
+- Domain stays pure: no SwiftUI/AppKit, no SQLite, no network, no
+  file or defaults I/O. If it needs I/O, it belongs in Data behind a
+  Domain protocol.
+- Presentation imports Domain only. It must never import
+  `LLMeterData` or `CSQLite3`, and views/view models must not read
+  files, UserDefaults, or the Keychain directly.
+- Only Data does I/O. Data types must not leak into Domain
+  signatures.
+- Explicit initializer injection. No DI container, no service
+  locator, no singletons or global mutable state.
+- One file, one purpose; keep files small; at most three levels
+  under `Sources/<Target>/`.
+
+## Privacy red lines
+
+- Read only usage numbers, timestamps, model names, and record ids.
+  Never read, store, or log conversation text. In Antigravity
+  databases, never select `step_payload`; in the CC Switch
+  database, never select `error_message` or `session_id`. The
+  CC Switch database is opened read-only; Antigravity databases
+  (WAL mode) are copied with their sidecars to a temp directory,
+  queried there, and the copy deleted immediately — originals are
+  never modified.
+- The DeepSeek API key lives only in the Keychain (and in memory
+  during the balance request). Never log it, never put it in
+  UserDefaults, files, or test fixtures.
+- The only network call is the optional DeepSeek balance query, made
+  only when a key is saved. Adding any other network call needs an
+  explicit product decision and a README update.
+- Tests must not read the real home directory; inject temp
+  directories and fixtures.
+
+## UI rules
+
+- Single accent color: Apple charging/system green `#30D158`,
+  defined once in `DesignTokens.swift`. Warning color only for a
+  genuinely near-limit quota or balance.
+- Frosted-glass popover (SwiftUI material), rings for subscription
+  and balance, share bars for countable tokens. The countable total
+  covers DeepSeek + Antigravity only and is labeled 可统计合计.
+- No monospace eyebrow labels, no fake badges (no LIVE/VERIFIED, no
+  pulsing dots), no emoji in headings or controls (SF Symbols only),
+  no nested cards, no gradients.
+- No implementation-detail copy in the popover (privacy explanation
+  belongs in Settings/README). Plain functional copy everywhere,
+  including README; no marketing language.
+- Refresh shows a real update time and a real refresh button; no
+  animation when nothing is running.
+
+## Commands
+
+```sh
+swift test              # domain + data tests
+swift run               # run from the package (shows a Dock icon)
+./scripts/build-app.sh  # build/LLMeter.app, menu-bar only, ad-hoc signed
+open build/LLMeter.app  # first launch: right-click -> Open
+```
+
+## Assets and signing
+
+- Bundle identifier `com.jiawenli9411.llmeter` (in
+  `scripts/build-app.sh` and the Keychain service name in
+  `KeychainAPIKeyStore.swift` — keep the two in sync; changing the
+  Keychain service name means users re-enter their DeepSeek API key).
+- The app icon master is `docs/assets/icon.svg`;
+  `Assets/AppIcon.iconset/` PNGs are generated by
+  `scripts/generate-iconset.sh` and gitignored. The README cover is
+  `docs/assets/cover.svg`; the GitHub social preview image is
+  uploaded manually in repository settings.
+- The app is ad-hoc signed, not notarized.
