@@ -13,7 +13,13 @@ import Foundation
 /// Implementations do file/database I/O and are safe to call off
 /// the main thread.
 public protocol UsageRepository: Sendable {
-    func scan() -> ScanResult
+    /// When `attributeClaudeCodeToDeepSeek` is true, DeepSeek usage
+    /// is counted from the Claude Code logs with every record
+    /// attributed to DeepSeek (see `ManualSettings`); otherwise
+    /// CC Switch records are preferred and the logs are the
+    /// fallback. The flag is passed per scan so a settings change
+    /// takes effect on the next refresh.
+    func scan(attributeClaudeCodeToDeepSeek: Bool) -> ScanResult
 }
 
 /// Seam for quota/balance ring values. In v0.1 Muse, Gemini and

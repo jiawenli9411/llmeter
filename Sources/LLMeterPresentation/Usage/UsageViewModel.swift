@@ -19,16 +19,19 @@ public final class UsageViewModel: ObservableObject {
     private let repository: any UsageRepository
     private let balanceProvider: any BalanceProviding
     private let quotaProvider: any QuotaProviding
+    private let settingsRepository: any SettingsRepository
     private var refreshTask: Task<Void, Never>?
 
     public init(
         repository: any UsageRepository,
         balanceProvider: any BalanceProviding,
-        quotaProvider: any QuotaProviding
+        quotaProvider: any QuotaProviding,
+        settingsRepository: any SettingsRepository
     ) {
         self.repository = repository
         self.balanceProvider = balanceProvider
         self.quotaProvider = quotaProvider
+        self.settingsRepository = settingsRepository
         refreshTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
@@ -67,8 +70,15 @@ public final class UsageViewModel: ObservableObject {
         defer { isRefreshing = false }
 
         let repository = self.repository
+        // Read the flag fresh each refresh so toggling it in
+        // Settings takes effect on the rescan it triggers.
+        let attributeClaudeCodeToDeepSeek =
+            settingsRepository.load().attributeClaudeCodeToDeepSeek
         let result = await Task.detached(priority: .utility) {
-            repository.scan()
+            repository.scan(
+                attributeClaudeCodeToDeepSeek:
+                    attributeClaudeCodeToDeepSeek
+            )
         }.value
         daily = result.dailyTotals
         diagnostics = result.diagnostics

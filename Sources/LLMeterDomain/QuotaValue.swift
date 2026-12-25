@@ -13,6 +13,12 @@ public struct ManualSettings: Equatable, Sendable {
     public var deepSeekBudget: Double
     /// Used only when no DeepSeek API key is configured.
     public var deepSeekManualBalance: Double
+    /// When true, every Claude Code log record counts as DeepSeek
+    /// usage. Only correct when Claude Code runs DeepSeek
+    /// exclusively (e.g. through CC Switch, where the logs record
+    /// only the mapped Claude alias and the real provider cannot
+    /// be told apart per record). Default off.
+    public var attributeClaudeCodeToDeepSeek: Bool
 
     public init(
         claudeQuotaPercent: Double = 0,
@@ -21,7 +27,8 @@ public struct ManualSettings: Equatable, Sendable {
         geminiResetNote: String = "",
         antigravityQuotaRemainingPercent: Double = 100,
         deepSeekBudget: Double = 100,
-        deepSeekManualBalance: Double = 0
+        deepSeekManualBalance: Double = 0,
+        attributeClaudeCodeToDeepSeek: Bool = false
     ) {
         self.claudeQuotaPercent = claudeQuotaPercent
         self.claudeResetNote = claudeResetNote
@@ -30,6 +37,7 @@ public struct ManualSettings: Equatable, Sendable {
         self.antigravityQuotaRemainingPercent = antigravityQuotaRemainingPercent
         self.deepSeekBudget = deepSeekBudget
         self.deepSeekManualBalance = deepSeekManualBalance
+        self.attributeClaudeCodeToDeepSeek = attributeClaudeCodeToDeepSeek
     }
 }
 

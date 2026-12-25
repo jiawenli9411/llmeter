@@ -41,7 +41,7 @@ content.
 
 | Provider | Source | What is read |
 | --- | --- | --- |
-| DeepSeek | `~/.cc-switch/cc-switch.db` (preferred), else `~/.claude/projects/**/*.jsonl`, `~/.config/claude/projects/**/*.jsonl` | From CC Switch's `proxy_request_logs` (opened read-only): request id, model/provider, token counts, status, and timestamp of rows whose model or provider id contains "deepseek"; failed (status >= 400) and zero-token rows are dropped. This covers DeepSeek running inside Claude Code through CC Switch, where the Claude logs record only the mapped Claude alias. When CC Switch has no usable DeepSeek rows, the Claude JSONL logs are used instead: records whose model name contains "deepseek", deduplicated by message id + request id. Only one source is counted, never both. |
+| DeepSeek | `~/.cc-switch/cc-switch.db` (preferred), else `~/.claude/projects/**/*.jsonl`, `~/.config/claude/projects/**/*.jsonl` | From CC Switch's `proxy_request_logs` (opened read-only): request id, model/provider, token counts, status, and timestamp of rows whose model or provider id contains "deepseek"; failed (status >= 400) and zero-token rows are dropped. This covers DeepSeek running inside Claude Code through CC Switch, where the Claude logs record only the mapped Claude alias. When CC Switch has no usable DeepSeek rows, the Claude JSONL logs are used instead: records whose model name contains "deepseek", deduplicated by message id + request id. Only one source is counted, never both. If Claude Code runs DeepSeek exclusively, turn on "Claude Code 用量计入 DeepSeek" in Settings instead: every Claude Code log record (except `<synthetic>` placeholders) then counts as DeepSeek, alias model names included, and CC Switch records are ignored so nothing is counted twice. Leave it off if Claude Code also runs other providers, since their records would be counted as DeepSeek too. |
 | Antigravity IDE | `~/.gemini/antigravity-ide/conversations/*.db`, `~/.gemini/antigravity/conversations/*.db` | The `steps` table, planner-response rows only: timestamp and usage counts from the `metadata` blob. These databases use WAL mode, which a plain read-only open cannot always read, so each database (with its `-wal`/`-shm` sidecars) is copied to a temporary directory, the copy is queried, and the copy is deleted right after; the originals are never modified. |
 | Muse, Gemini | Manual entry in Settings | Quota percent used and a reset note. Neither exposes a public usage API or local token records, so v0.1 does not pretend to measure them. |
 | Antigravity quota | Manual entry in Settings | Quota percent remaining. |
@@ -116,7 +116,8 @@ are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   updated.
 - DeepSeek token counts cover usage recorded on this Mac: CC Switch
   request records when present (including DeepSeek inside Claude
-  Code), otherwise Claude agent harness logs. Calls made from other
+  Code), otherwise Claude agent harness logs — or, with the
+  alias-attribution setting on, all Claude Code log records. Calls made from other
   machines, or tools that leave neither record, are not counted;
   the balance, when the API key is configured, is account-wide.
 - Counts are taken from the providers' own local records. They are
@@ -156,7 +157,11 @@ Google Antigravity IDE。点击菜单栏图标打开面板。需要 macOS 14 或
 CC Switch 使用 DeepSeek 的情况，此时 Claude 日志里只有映射后的
 Claude 别名），没有可用记录时改读 Claude 代理的会话日志
 （`~/.claude/projects/` 等）中模型名为 deepseek 的用量记录并去重，
-两个来源只计一个；
+两个来源只计一个。如果 Claude Code 只使用 DeepSeek，可在设置里开启
+“Claude Code 用量计入 DeepSeek”：Claude Code 日志记录（除
+`<synthetic>` 占位行外）将全部计入 DeepSeek，包括映射后的别名模型名，
+同时忽略 CC Switch 记录以免双计；Claude Code 还使用其他供应商时不要
+开启，否则那些记录也会算进 DeepSeek；
 Antigravity 读本机 IDE 对话数据库
 （`~/.gemini/antigravity-ide/conversations/*.db`）中每次生成的用量
 数字；这类数据库是 WAL 模式，只读打开可能失败，所以每次扫描先把

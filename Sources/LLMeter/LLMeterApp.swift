@@ -13,16 +13,18 @@ struct LLMeterApp: App {
 
     init() {
         let balanceProvider = DeepSeekBalanceService()
+        let settingsRepository = UserDefaultsSettingsRepository()
         _usageViewModel = StateObject(
             wrappedValue: UsageViewModel(
                 repository: LocalUsageRepository(),
                 balanceProvider: balanceProvider,
-                quotaProvider: ManualQuotaProvider()
+                quotaProvider: ManualQuotaProvider(),
+                settingsRepository: settingsRepository
             )
         )
         _settingsViewModel = StateObject(
             wrappedValue: SettingsViewModel(
-                settingsRepository: UserDefaultsSettingsRepository(),
+                settingsRepository: settingsRepository,
                 balanceProvider: balanceProvider,
                 launchAtLoginProvider: SMAppServiceLaunchAtLogin()
             )

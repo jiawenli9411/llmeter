@@ -57,6 +57,32 @@ final class ClaudeLogParserTests: XCTestCase {
         XCTAssertEqual(outcome.records.first?.totals.cacheCreation, 100)
     }
 
+    func testAliasAttributionCountsEveryModelExceptSynthetic() {
+        let lines = [
+            line(model: "claude-opus-5-5", messageID: "m1", requestID: "r1", input: 100, output: 20, cacheRead: 300),
+            line(model: "deepseek-chat", messageID: "m2", requestID: "r2", input: 50, output: 10),
+            line(model: "<synthetic>", messageID: "m3", requestID: "r3", input: 999, output: 999)
+        ]
+        let attributed = ClaudeLogParser.parse(
+            lines: lines,
+            attributeAllModelsToDeepSeek: true
+        )
+        XCTAssertEqual(attributed.records.count, 2)
+        XCTAssertEqual(
+            attributed.records.reduce(0) { $0 + $1.totals.totalTokens },
+            420 + 60
+        )
+        // Cache fields survive, so the hit rate still computes.
+        let alias = attributed.records.first {
+            $0.totals.cacheRead == 300
+        }
+        XCTAssertEqual(alias?.totals.cacheHitRate, 0.75)
+        // Same lines with the flag off: only the DeepSeek model.
+        let filtered = ClaudeLogParser.parse(lines: lines)
+        XCTAssertEqual(filtered.records.count, 1)
+        XCTAssertEqual(filtered.records.first?.totals.totalTokens, 60)
+    }
+
     func testSkipsMalformedAndZeroLines() {
         let outcome = ClaudeLogParser.parse(lines: [
             "",
@@ -192,6 +218,7 @@ final class SettingsRepositoryTests: XCTestCase {
         XCTAssertEqual(initial.claudeQuotaPercent, 0)
         XCTAssertEqual(initial.antigravityQuotaRemainingPercent, 100)
         XCTAssertEqual(initial.deepSeekBudget, 100)
+        XCTAssertFalse(initial.attributeClaudeCodeToDeepSeek)
 
         let saved = ManualSettings(
             claudeQuotaPercent: 62,
@@ -200,7 +227,8 @@ final class SettingsRepositoryTests: XCTestCase {
             geminiResetNote: "21:00 重置",
             antigravityQuotaRemainingPercent: 38,
             deepSeekBudget: 200,
-            deepSeekManualBalance: 86.40
+            deepSeekManualBalance: 86.40,
+            attributeClaudeCodeToDeepSeek: true
         )
         repository.save(saved)
         XCTAssertEqual(repository.load(), saved)
@@ -284,7 +312,7 @@ final class ScanDiagnosticsTests: XCTestCase {
                 fileURL: home.appendingPathComponent("archive.json")
             )
         )
-        let result = repository.scan()
+        let result = repository.scan(attributeClaudeCodeToDeepSeek: false)
         let deepSeek = result.diagnostics.deepSeek
         XCTAssertEqual(
             deepSeek.directories,
@@ -590,7 +618,7 @@ final class CCSwitchScannerTests: XCTestCase {
         try writeClaudeLog(home: home)
         _ = try makeDatabase(home: home, inserts: standardInserts())
 
-        let result = repository(home: home).scan()
+        let result = repository(home: home).scan(attributeClaudeCodeToDeepSeek: false)
         // CC Switch total only; the JSONL record (120) is not added.
         XCTAssertEqual(deepSeekTotal(result), 495)
         let diagnostics = result.diagnostics.deepSeek
@@ -600,6 +628,46 @@ final class CCSwitchScannerTests: XCTestCase {
         XCTAssertEqual(diagnostics.ccSwitchRowsUsed, 3)
         // JSONL diagnostics are still reported.
         XCTAssertEqual(diagnostics.matchedRecordCount, 1)
+    }
+
+    func testAliasAttributionIgnoresCCSwitchRecords() throws {
+        let home = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: home) }
+        // Alias + synthetic records in the Claude logs.
+        let projects = home.appendingPathComponent(
+            ".claude/projects/project-a", isDirectory: true
+        )
+        try FileManager.default.createDirectory(
+            at: projects, withIntermediateDirectories: true
+        )
+        let log = [
+            "{\"timestamp\":\"2026-12-25T10:00:00.000Z\",\"requestId\":\"jr1\","
+                + "\"message\":{\"id\":\"jm1\",\"model\":\"claude-opus-5-5\","
+                + "\"usage\":{\"input_tokens\":100,\"output_tokens\":20}}}",
+            "{\"timestamp\":\"2026-12-25T10:01:00.000Z\",\"requestId\":\"jr2\","
+                + "\"message\":{\"id\":\"jm2\",\"model\":\"<synthetic>\","
+                + "\"usage\":{\"input_tokens\":999,\"output_tokens\":999}}}"
+        ].joined(separator: "\n")
+        try log.write(
+            to: projects.appendingPathComponent("session.jsonl"),
+            atomically: true, encoding: .utf8
+        )
+        _ = try makeDatabase(home: home, inserts: standardInserts())
+
+        let result = repository(home: home).scan(
+            attributeClaudeCodeToDeepSeek: true
+        )
+        // Log total only (120): the synthetic line is excluded and
+        // the CC Switch records (495) are not added on top.
+        XCTAssertEqual(deepSeekTotal(result), 120)
+        let diagnostics = result.diagnostics.deepSeek
+        XCTAssertEqual(
+            diagnostics.activeSource, .claudeLogsAliasAttribution
+        )
+        XCTAssertEqual(diagnostics.matchedRecordCount, 1)
+        // CC Switch rows are still reported in diagnostics.
+        XCTAssertEqual(diagnostics.ccSwitchRowsFound, 5)
+        XCTAssertEqual(diagnostics.ccSwitchRowsUsed, 3)
     }
 
     func testFallsBackToClaudeLogsWhenCCSwitchHasNoDeepSeekRows() throws {
@@ -616,7 +684,7 @@ final class CCSwitchScannerTests: XCTestCase {
             )
         ])
 
-        let result = repository(home: home).scan()
+        let result = repository(home: home).scan(attributeClaudeCodeToDeepSeek: false)
         XCTAssertEqual(deepSeekTotal(result), 120)
         let diagnostics = result.diagnostics.deepSeek
         XCTAssertEqual(diagnostics.activeSource, .claudeLogs)

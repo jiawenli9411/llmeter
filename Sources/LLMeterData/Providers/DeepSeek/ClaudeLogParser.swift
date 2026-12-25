@@ -8,7 +8,9 @@ import LLMeterDomain
 /// as Claude Code, with the DeepSeek model name in each assistant
 /// message. (Through CC Switch the logs record only the mapped
 /// Claude alias; that setup is covered by `CCSwitchScanner`, and this
-/// parser is the fallback.) Only the timestamp, model,
+/// parser is the fallback. When the user declares Claude Code runs
+/// DeepSeek exclusively, this parser instead counts every record —
+/// alias names included — as DeepSeek.) Only the timestamp, model,
 /// message/request ids and usage numbers are read; message content is
 /// never stored or logged.
 enum ClaudeLogParser {
@@ -43,7 +45,10 @@ enum ClaudeLogParser {
     /// wins, matching ccusage's approach. Model names are counted on
     /// every line that has one, matched or not, so a model filter that
     /// misses is visible in diagnostics.
-    static func parse(lines: [String]) -> ParseOutcome {
+    static func parse(
+        lines: [String],
+        attributeAllModelsToDeepSeek: Bool = false
+    ) -> ParseOutcome {
         var byKey: [String: UsageRecord] = [:]
         var linesRead = 0
         var countsByModel: [String: Int] = [:]
@@ -51,7 +56,10 @@ enum ClaudeLogParser {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard !trimmed.isEmpty else { continue }
             linesRead += 1
-            let parsed = parse(line: trimmed)
+            let parsed = parse(
+                line: trimmed,
+                attributeAllModelsToDeepSeek: attributeAllModelsToDeepSeek
+            )
             if let model = parsed.model, !model.isEmpty {
                 countsByModel[model, default: 0] += 1
             }
@@ -81,7 +89,13 @@ enum ClaudeLogParser {
     /// Parses one line. The model name is reported whenever the line
     /// carries one, even when the line yields no record (other
     /// provider, missing usage, bad timestamp, zero tokens).
-    static func parse(line: String) -> (model: String?, record: UsageRecord?) {
+    /// With `attributeAllModelsToDeepSeek`, every record with usage
+    /// counts as DeepSeek except `<synthetic>` placeholder lines;
+    /// otherwise only records whose model name contains "deepseek".
+    static func parse(
+        line: String,
+        attributeAllModelsToDeepSeek: Bool = false
+    ) -> (model: String?, record: UsageRecord?) {
         guard let data = line.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data),
               let root = object as? [String: Any],
@@ -89,8 +103,14 @@ enum ClaudeLogParser {
             return (nil, nil)
         }
         let model = message["model"] as? String
-        guard let model,
-              model.lowercased().contains("deepseek"),
+        let attributedToDeepSeek: Bool
+        if attributeAllModelsToDeepSeek {
+            attributedToDeepSeek = model != "<synthetic>"
+        } else {
+            attributedToDeepSeek =
+                model?.lowercased().contains("deepseek") == true
+        }
+        guard attributedToDeepSeek,
               let usage = message["usage"] as? [String: Any],
               let timestampText = root["timestamp"] as? String,
               let timestamp = parseTimestamp(timestampText) else {
@@ -134,7 +154,10 @@ enum ClaudeLogParser {
     /// Scans every `.jsonl` file under the given roots (recursively).
     /// Missing roots are reported in diagnostics, not treated as
     /// errors.
-    static func scan(roots: [ScanRoot]) -> ScanOutcome {
+    static func scan(
+        roots: [ScanRoot],
+        attributeAllModelsToDeepSeek: Bool = false
+    ) -> ScanOutcome {
         var lines: [String] = []
         var directories: [ScanDiagnostics.SourceDirectory] = []
         var jsonlFileCount = 0
@@ -167,7 +190,10 @@ enum ClaudeLogParser {
                 }
             }
         }
-        let parsed = parse(lines: lines)
+        let parsed = parse(
+            lines: lines,
+            attributeAllModelsToDeepSeek: attributeAllModelsToDeepSeek
+        )
         return ScanOutcome(
             records: parsed.records,
             directories: directories,

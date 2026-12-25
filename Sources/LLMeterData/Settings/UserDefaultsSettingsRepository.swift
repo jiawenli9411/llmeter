@@ -15,6 +15,8 @@ public struct UserDefaultsSettingsRepository: SettingsRepository {
         static let antigravityRemaining = "antigravityQuotaRemainingPercent"
         static let deepSeekBudget = "deepSeekBudget"
         static let deepSeekManualBalance = "deepSeekManualBalance"
+        static let attributeClaudeCodeToDeepSeek =
+            "attributeClaudeCodeToDeepSeek"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -32,7 +34,10 @@ public struct UserDefaultsSettingsRepository: SettingsRepository {
                 forKey: Keys.antigravityRemaining
             ) == nil ? 100 : defaults.double(forKey: Keys.antigravityRemaining),
             deepSeekBudget: storedBudget > 0 ? storedBudget : 100,
-            deepSeekManualBalance: defaults.double(forKey: Keys.deepSeekManualBalance)
+            deepSeekManualBalance: defaults.double(forKey: Keys.deepSeekManualBalance),
+            attributeClaudeCodeToDeepSeek: defaults.bool(
+                forKey: Keys.attributeClaudeCodeToDeepSeek
+            )
         )
     }
 
@@ -47,5 +52,9 @@ public struct UserDefaultsSettingsRepository: SettingsRepository {
         )
         defaults.set(settings.deepSeekBudget, forKey: Keys.deepSeekBudget)
         defaults.set(settings.deepSeekManualBalance, forKey: Keys.deepSeekManualBalance)
+        defaults.set(
+            settings.attributeClaudeCodeToDeepSeek,
+            forKey: Keys.attributeClaudeCodeToDeepSeek
+        )
     }
 }

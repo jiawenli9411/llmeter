@@ -2,10 +2,12 @@ import Foundation
 import LLMeterDomain
 
 /// `UsageRepository` over the local provider slices: DeepSeek records
-/// from CC Switch (preferred) or Claude agent logs (fallback), plus
-/// Antigravity IDE conversation databases, merged with the daily
-/// archive. The home directory is injectable so tests never touch
-/// the real one.
+/// from CC Switch (preferred) or Claude agent logs (fallback) — or,
+/// when the user declares Claude Code runs DeepSeek exclusively,
+/// from the Claude logs with every record attributed to DeepSeek —
+/// plus Antigravity IDE conversation databases, merged with the
+/// daily archive. The home directory is injectable so tests never
+/// touch the real one.
 public struct LocalUsageRepository: UsageRepository {
     var homeDirectory: URL
     var archiveStore: ArchiveStore
@@ -68,8 +70,13 @@ public struct LocalUsageRepository: UsageRepository {
     /// Runs a full scan, updates the archive, and returns the merged
     /// daily totals with diagnostics from the same scan. Safe to call
     /// off the main thread.
-    public func scan() -> ScanResult {
-        let claudeLogs = ClaudeLogParser.scan(roots: claudeRoots)
+    public func scan(
+        attributeClaudeCodeToDeepSeek: Bool
+    ) -> ScanResult {
+        let claudeLogs = ClaudeLogParser.scan(
+            roots: claudeRoots,
+            attributeAllModelsToDeepSeek: attributeClaudeCodeToDeepSeek
+        )
         let ccSwitch = CCSwitchScanner.scan(database: ccSwitchDatabase)
         // Source precedence: when CC Switch has DeepSeek records,
         // they are the DeepSeek source and JSONL records are
@@ -78,9 +85,18 @@ public struct LocalUsageRepository: UsageRepository {
         // harnesses that record the real model name. The JSONL
         // scan still runs either way so diagnostics can show the
         // model names actually present in the logs.
+        //
+        // Alias attribution overrides the precedence: the user has
+        // declared Claude Code runs DeepSeek exclusively, so the
+        // logs are the complete source and CC Switch records are
+        // ignored (still counted in diagnostics) to avoid double
+        // counting the same generations.
         let deepSeekRecords: [UsageRecord]
         let activeSource: ScanDiagnostics.DeepSeekSource
-        if !ccSwitch.records.isEmpty {
+        if attributeClaudeCodeToDeepSeek {
+            deepSeekRecords = claudeLogs.records
+            activeSource = .claudeLogsAliasAttribution
+        } else if !ccSwitch.records.isEmpty {
             deepSeekRecords = ccSwitch.records
             activeSource = .ccSwitch
         } else if !claudeLogs.records.isEmpty {

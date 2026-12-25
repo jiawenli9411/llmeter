@@ -48,6 +48,19 @@ public struct SettingsView: View {
                 }
             }
 
+            Section("DeepSeek 用量") {
+                Toggle(
+                    "Claude Code 用量计入 DeepSeek",
+                    isOn: $viewModel.attributeClaudeCodeToDeepSeek
+                )
+                .onChange(of: viewModel.attributeClaudeCodeToDeepSeek) { _, _ in
+                    Task { await usageViewModel.refresh() }
+                }
+                Text("仅当 Claude Code 只使用 DeepSeek 时开启：日志中的记录将全部计入 DeepSeek。关闭时按 CC Switch 记录统计。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+
             Section("DeepSeek 余额") {
                 HStack {
                     Text("预算（圆环分母）")
@@ -118,7 +131,7 @@ public struct SettingsView: View {
             }
 
             Section("数据与隐私") {
-                Text("DeepSeek 用量来自本机 CC Switch 的请求记录，没有时改读 Claude 代理的会话日志；Antigravity 用量来自本机 IDE 的对话数据库。只读取其中的用量数字，不保存对话内容；Antigravity 数据库会先复制到系统临时目录再查询，副本在扫描后立即删除。每日合计保存在本机 Application Support 文件夹中。唯一的网络请求是保存了 API 密钥时的 DeepSeek 余额查询。")
+                Text("DeepSeek 用量来自本机 CC Switch 的请求记录，没有时改读 Claude 代理的会话日志；开启“Claude Code 用量计入 DeepSeek”后，改为把 Claude Code 日志记录全部计入 DeepSeek；Antigravity 用量来自本机 IDE 的对话数据库。只读取其中的用量数字，不保存对话内容；Antigravity 数据库会先复制到系统临时目录再查询，副本在扫描后立即删除。每日合计保存在本机 Application Support 文件夹中。唯一的网络请求是保存了 API 密钥时的 DeepSeek 余额查询。")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }

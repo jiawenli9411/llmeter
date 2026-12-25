@@ -30,6 +30,11 @@ public final class SettingsViewModel: ObservableObject {
     @Published public var deepSeekManualBalance: Double {
         didSet { persist() }
     }
+    /// Count every Claude Code log record as DeepSeek usage.
+    /// Only correct when Claude Code runs DeepSeek exclusively.
+    @Published public var attributeClaudeCodeToDeepSeek: Bool {
+        didSet { persist() }
+    }
 
     @Published public private(set) var hasSavedKey: Bool
     @Published public var launchAtLogin: Bool
@@ -56,6 +61,8 @@ public final class SettingsViewModel: ObservableObject {
         antigravityQuotaRemainingPercent = settings.antigravityQuotaRemainingPercent
         deepSeekBudget = settings.deepSeekBudget
         deepSeekManualBalance = settings.deepSeekManualBalance
+        attributeClaudeCodeToDeepSeek =
+            settings.attributeClaudeCodeToDeepSeek
 
         hasSavedKey = balanceProvider.hasAPIKey
         launchAtLogin = launchAtLoginProvider.isEnabled
@@ -70,7 +77,8 @@ public final class SettingsViewModel: ObservableObject {
             geminiResetNote: geminiResetNote,
             antigravityQuotaRemainingPercent: antigravityQuotaRemainingPercent,
             deepSeekBudget: deepSeekBudget,
-            deepSeekManualBalance: deepSeekManualBalance
+            deepSeekManualBalance: deepSeekManualBalance,
+            attributeClaudeCodeToDeepSeek: attributeClaudeCodeToDeepSeek
         )
     }
 

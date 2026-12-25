@@ -53,16 +53,22 @@ public struct ScanDiagnostics: Equatable, Sendable {
     /// CC Switch records win when present (the same generation can
     /// appear in both sources, and Claude logs record only the
     /// mapped Claude alias when DeepSeek runs through CC Switch);
-    /// Claude JSONL is the fallback.
+    /// Claude JSONL is the fallback. When the user has declared
+    /// that Claude Code runs DeepSeek exclusively, the logs are
+    /// the source and every record counts as DeepSeek
+    /// (`claudeLogsAliasAttribution`); CC Switch rows are then
+    /// reported here but not counted, to avoid double counting.
     public enum DeepSeekSource: Equatable, Sendable {
         case ccSwitch
         case claudeLogs
+        case claudeLogsAliasAttribution
         case none
 
         public var displayName: String {
             switch self {
             case .ccSwitch: return "CC Switch 记录"
             case .claudeLogs: return "Claude 日志"
+            case .claudeLogsAliasAttribution: return "Claude 日志（别名归因）"
             case .none: return "无"
             }
         }
