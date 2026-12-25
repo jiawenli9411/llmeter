@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif">
-  <!-- LLMeter cover: four-arc icon, name, one plain line, popover illustration. No numbers. -->
-  <rect width="1280" height="640" fill="#1C1C1E"/>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="Helvetica, Arial, sans-serif">
+    <rect width="1280" height="640" fill="#1C1C1E"/>
 
-  <!-- Icon motif (same geometry as icon.svg, scaled) -->
-  <g transform="translate(110 220) scale(0.1953)">
+    <g transform="translate(110 220) scale(0.1953)">
     <rect x="100" y="100" width="824" height="824" rx="185" fill="#2C2C2E"/>
     <circle cx="512" cy="512" r="300" fill="none" stroke="#3A3A3C" stroke-width="68"/>
     <circle cx="512" cy="512" r="300" fill="none" stroke="#30D158" stroke-width="68" stroke-linecap="round" stroke-dasharray="397.9 1487.0" transform="rotate(-90 512 512)"/>
@@ -16,8 +15,7 @@
   <text x="362" y="356" font-size="27" fill="#AEAEB2">在 Mac 菜单栏查看 Muse、DeepSeek、</text>
   <text x="362" y="398" font-size="27" fill="#AEAEB2">Gemini 与 Antigravity 的用量</text>
 
-  <!-- Popover illustration -->
-  <g>
+    <g>
     <rect x="905" y="110" width="290" height="420" rx="24" fill="#2C2C2E"/>
     <text x="937" y="168" font-size="24" font-weight="600" fill="#F5F5F7">AI 用量</text>
     <rect x="937" y="206" width="226" height="10" rx="5" fill="#48484A"/>
